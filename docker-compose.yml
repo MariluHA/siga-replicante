@@ -1,0 +1,73 @@
+version: '3.8'
+
+networks:
+  siga-internal:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+  audit-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/24
+
+services:
+
+  nginx-proxy:
+    image: nginx:1.18-alpine
+    container_name: siga_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+      - ./www:/var/www/html:ro
+    networks:
+      - siga-internal
+      - audit-net
+    depends_on:
+      - php-app
+    restart: unless-stopped
+
+  php-app:
+    image: php:5.6-fpm
+    container_name: siga_php
+    volumes:
+      - ./www:/var/www/html
+    networks:
+      siga-internal:
+        ipv4_address: 172.20.0.10
+    environment:
+      - DB_HOST=mysql-db
+      - DB_USER=root
+      - DB_PASS=root
+      - DB_NAME=unmsm_db
+    depends_on:
+      - mysql-db
+    restart: unless-stopped
+
+  mysql-db:
+    image: mysql:5.7
+    container_name: siga_mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: unmsm_db
+      MYSQL_USER: siga_user
+      MYSQL_PASSWORD: siga123
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d
+      - mysql-data:/var/lib/mysql
+    networks:
+      siga-internal:
+        ipv4_address: 172.20.0.20
+      audit-net:
+        ipv4_address: 172.21.0.20
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+    driver: local
