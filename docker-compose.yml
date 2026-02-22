@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
 
   php-app:
-    image: php:5.6-fpm
+    build: ./php
     container_name: siga_php
     volumes:
       - ./www:/var/www/html
@@ -51,8 +51,8 @@ services:
   mysql-db:
     image: mysql:5.7
     container_name: siga_mysql
-    ports:
-      - "3306:3306"
+    #ports:
+    #  - "3306:3306"
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: unmsm_db
